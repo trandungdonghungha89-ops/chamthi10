@@ -152,10 +152,11 @@
     <button class="btn btn-danger" onclick="clearHistory()">Xóa Toàn Bộ Lịch Sử</button>
   </div>
 
-  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="onOpenCvReady()"></script>
+  <!-- Dùng CDN jsDelivr tốc độ cao thay cho docs.opencv.org -->
+  <script async src="https://cdn.jsdelivr.net/npm/opencv.js@1.2.1/opencv.min.js" onload="onOpenCvReady()" onerror="onOpenCvError()"></script>
 
   <script>
-    // ====== 1. ĐÁP ÁN 8 MÃ ĐỀ (0001 - 0008) ======
+    // ====== 1. ĐÁP ÁN 8 MÃ ĐỀ (0001 - 0008) - ĐÃ ĐỐI CHIẾU TỪ ĐÁP ÁN 8 MÃ ĐỀ K10.docx ======
     const ANSWER_KEYS = {
       "0001": { p1: "ACDADACDCBCDABCDBADB", p2: { 1: ["D","S","S","D"], 2: ["D","S","D","D"] } },
       "0002": { p1: "ACDADACDCBCDABCDBADB", p2: { 1: ["D","S","S","D"], 2: ["D","S","D","D"] } },
@@ -178,6 +179,10 @@
     function onOpenCvReady() {
       cvReady = true;
       document.getElementById("cvStatus").innerText = "Sẵn sàng quét tự động! Căn 4 ô vuông đen vào khung.";
+    }
+
+    function onOpenCvError() {
+      document.getElementById("cvStatus").innerText = "Không tải được OpenCV.js (kiểm tra mạng). Bạn vẫn có thể chấm tay ở tab Kết Quả / Sửa.";
     }
 
     function switchTab(name) {
@@ -324,7 +329,6 @@
       processSheetCanvas(canvas);
     }
 
-    // Đo tỷ lệ điểm ảnh đen (đã tô chì) trong 1 ô tròn nhỏ
     function bubbleFillRatio(threshMat, cx, cy, r) {
       const x1 = Math.max(0, Math.round(cx - r));
       const y1 = Math.max(0, Math.round(cy - r));
@@ -340,7 +344,7 @@
 
     function processSheetCanvas(canvas) {
       if (!cvReady) {
-        alert("OpenCV.js đang tải, bạn chờ vài giây rồi thử lại nhé.");
+        alert("OpenCV.js chưa tải xong, bạn chờ vài giây hoặc kiểm tra mạng nhé.");
         return;
       }
 
@@ -353,13 +357,11 @@
         const gray = new cv.Mat();
         cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
 
-        // Làm mờ nhẹ và phân ngưỡng thích nghi để tìm 4 ô vuông đen ở 4 góc
         const blur = new cv.Mat();
         cv.GaussianBlur(gray, blur, new cv.Size(5, 5), 0);
         const bin = new cv.Mat();
         cv.threshold(blur, bin, 0, 255, cv.THRESH_BINARY_INV + cv.THRESH_OTSU);
 
-        // Tìm contours để lấy 4 ô vuông định vị lớn ở 4 góc
         const contours = new cv.MatVector();
         const hierarchy = new cv.Mat();
         cv.findContours(bin, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
@@ -382,7 +384,6 @@
           cnt.delete();
         }
 
-        // Tìm 4 điểm gần 4 góc ảnh nhất
         let tl = null, tr = null, bl = null, br = null;
         if (markers.length >= 4) {
           const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
@@ -404,7 +405,6 @@
           cv.resize(src, warped, new cv.Size(W, H));
         }
 
-        // Tiền xử lý ảnh đã nắn thẳng để đọc ô tô chì
         const wGray = new cv.Mat();
         cv.cvtColor(warped, wGray, cv.COLOR_RGBA2GRAY);
         const wThresh = new cv.Mat();
@@ -412,7 +412,6 @@
 
         const minFill = parseInt(document.getElementById("fillThreshold").value, 10) / 100;
 
-        // ====== TỌA ĐỘ TƯƠNG ĐỐI THEO MẪU PHIẾU CHUẨN ĐÃ NẮN (W=1000, H=1414) ======
         // 1. Đọc Mã đề (4 cột x 10 hàng số 0..9 ở góc trên phải)
         const codeXs = [0.858, 0.888, 0.918, 0.948];
         const codeYStart = 0.089, codeYStep = 0.0205;
@@ -476,10 +475,8 @@
           }
         });
 
-        // Vẽ kết quả lên canvas xem trước
         cv.imshow(canvas, warped);
 
-        // Giải phóng bộ nhớ OpenCV
         src.delete(); gray.delete(); blur.delete(); bin.delete();
         contours.delete(); hierarchy.delete(); warped.delete();
         wGray.delete(); wThresh.delete();
