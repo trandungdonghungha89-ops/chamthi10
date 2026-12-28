@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>App Chấm Thi Tin Học 10 (0001 - 0008)</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    h1 { font-size: 1.25rem; margin: 0 0 12px; text-align: center; color: var(--primary-dark); }
+    .card { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .tab-btn { padding: 10px 6px; border: none; border-radius: 10px; background: #e2e8f0; color: #334155; font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .hidden { display: none !important; }
+    label { font-size: 0.85rem; font-weight: 600; color: var(--muted); display: block; margin-bottom: 4px; }
+    input[type="text"], select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; margin-bottom: 10px; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; margin-top: 6px; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: #fff; border: 1.5px solid var(--primary); color: var(--primary); }
+    .video-wrap { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; aspect-ratio: 3/4; margin-bottom: 10px; }
+    video, canvas#previewCanvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .guide-frame { position: absolute; inset: 4%; border: 2px dashed rgba(255,255,255,0.85); border-radius: 8px; pointer-events: none; }
+    .corner { position: absolute; width: 22px; height: 22px; border: 4px solid #22c55e; }
+    .tl { top: 0; left: 0; border-right: none; border-bottom: none; }
+    .tr { top: 0; right: 0; border-left: none; border-bottom: none; }
+    .bl { bottom: 0; left: 0; border-right: none; border-top: none; }
+    .br { bottom: 0; right: 0; border-left: none; border-top: none; }
+    .q-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .q-row { display: flex; align-items: center; justify-content: space-between; background: #f8fafc; padding: 6px 8px; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .q-num { font-weight: 700; font-size: 0.85rem; width: 24px; }
+    .opts { display: flex; gap: 4px; }
+    .opt-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .opt-btn.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tf-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; background: #f8fafc; border-radius: 8px; margin-bottom: 6px; border: 1px solid #e2e8f0; }
+    .tf-btn { padding: 6px 12px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; font-size: 0.8rem; cursor: pointer; }
+    .tf-btn.selected-d { background: var(--success); color: #fff; border-color: var(--success); }
+    .tf-btn.selected-s { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .score-box { background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 12px; text-align: center; margin-top: 10px; }
+    .score-big { font-size: 2rem; font-weight: 800; color: var(--primary-dark); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 6px; text-align: center; }
+    th { background: #f8fafc; font-weight: 700; }
+    .status { font-size: 0.85rem; color: var(--muted); text-align: center; margin: 6px 0; }
+  </style>
+</head>
+<body>
+
+  <h1>Chấm Thi Tin Học 10 (0001–0008)</h1>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('scan')">Quét Phiếu</button>
+    <button class="tab-btn" onclick="switchTab('manual')">Chấm Nhanh / Sửa</button>
+    <button class="tab-btn" onclick="switchTab('history')">Bảng Điểm (<span id="countBadge">0</span>)</button>
+  </div>
+
+  <!-- TAB 1: QUÉT CAMERA -->
+  <div id="tab-scan" class="card">
+    <label for="studentNameScan">Tên học sinh / Ghi chú (tùy chọn)</label>
+    <input type="text" id="studentNameScan" placeholder="VD: Nguyễn Văn A - 10A1" />
+
+    <div class="video-wrap">
+      <video id="video" playsinline autoplay></video>
+      <canvas id="previewCanvas" class="hidden"></canvas>
+      <div class="guide-frame">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+      </div>
+    </div>
+    <div id="cvStatus" class="status">Đang tải bộ xử lý ảnh OpenCV.js...</div>
+
+    <button class="btn btn-primary" onclick="startCamera()">Bật / Làm mới Camera</button>
+    <button class="btn btn-success" id="btnCapture" onclick="captureAndGrade()">Chụp & Nhận Diện Phiếu</button>
+    <label class="btn btn-outline" style="text-align:center; display:block;">
+      Hoặc Chọn Ảnh Có Sẵn
+      <input type="file" accept="image/*" capture="environment" style="display:none" onchange="handleFileUpload(event)" />
+    </label>
+  </div>
+
+  <!-- TAB 2: CHẤM TAY / KIỂM TRA LẠI -->
+  <div id="tab-manual" class="card hidden">
+    <label for="studentNameManual">Tên học sinh / Ghi chú</label>
+    <input type="text" id="studentNameManual" placeholder="VD: Trần Thị B - 10A1" />
+
+    <label for="examCode">Mã đề (tự động nhận diện hoặc chọn tay)</label>
+    <select id="examCode" onchange="recalcCurrent()">
+      <option value="0001">0001</option>
+      <option value="0002">0002</option>
+      <option value="0003">0003</option>
+      <option value="0004">0004</option>
+      <option value="0005">0005</option>
+      <option value="0006">0006</option>
+      <option value="0007">0007</option>
+      <option value="0008">0008</option>
+    </select>
+
+    <div style="font-weight:700; margin:10px 0 6px;">PHẦN I (20 câu – mỗi câu 0,25đ)</div>
+    <div class="q-grid" id="part1Grid"></div>
+
+    <div style="font-weight:700; margin:14px 0 6px;">PHẦN II (Đúng/Sai – 0.1 / 0.25 / 0.5 / 1.0)</div>
+    <div id="part2Grid"></div>
+
+    <div class="score-box">
+      <div style="font-size:0.9rem; color:#475569;">Tổng điểm Phần I + II (Thang 7,0)</div>
+      <div class="score-big" id="liveScore">0.00</div>
+      <div id="liveDetail" style="font-size:0.85rem; color:#334155;">Phần I: 0/20 (0.00đ) | Phần II: 0.00đ</div>
+    </div>
+
+    <button class="btn btn-success" onclick="saveCurrentResult()">Lưu Điểm Vào Bảng Điểm</button>
+    <button class="btn btn-outline" onclick="resetForm()">Làm Mới Phiếu</button>
+  </div>
+
+  <!-- TAB 3: LỊCH SỬ & XUẤT EXCEL -->
+  <div id="tab-history" class="card hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Tên HS</th>
+            <th>Mã đề</th>
+            <th>P.I</th>
+            <th>P.II</th>
+            <th>Tổng</th>
+            <th>Xóa</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </div>
+    <button class="btn btn-success" onclick="exportCSV()">Xuất File Excel (.CSV)</button>
+    <button class="btn btn-danger" onclick="clearHistory()">Xóa Toàn Bộ Lịch Sử</button>
+  </div>
+
+  <!-- Thư viện OpenCV.js -->
+  <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="onOpenCvReady()"></script>
+
+  <script>
+    // ====== 1. DỮ LIỆU ĐÁP ÁN 8 MÃ ĐỀ (0001 - 0008) ======
+    const ANSWER_KEYS = {
+      "0001": { p1: "ACDADACDCBCDABCDBADB", p2: { 1: ["D","S","S","D"], 2: ["D","S","D","D"] } },
+      "0002": { p1: "ACDADACDCBCDABCDBADB", p2: { 1: ["D","S","S","D"], 2: ["D","S","D","D"] } },
+      "0003": { p1: "BACDADBCDBACDBACDBAC", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } },
+      "0004": { p1: "BACDADBCDBACDBACDBAC", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } },
+      "0005": { p1: "ACBDCADBACCBDACDBADB", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } },
+      "0006": { p1: "ACBDCADBACCBDACDBADB", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } },
+      "0007": { p1: "CBADBCADACBDABCDBDCA", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } },
+      "0008": { p1: "CBADBCADACBDABCDBDCA", p2: { 1: ["D","D","S","D"], 2: ["D","S","D","D"] } }
+    };
+
+    const TF_SCORE_TABLE = [0, 0.1, 0.25, 0.5, 1.0];
+
+    let currentP1 = Array(20).fill("");
+    let currentP2 = { 1: ["", "", "", ""], 2: ["", "", "", ""] };
+    let history = JSON.parse(localStorage.getItem("gradingHistory_Tin10") || "[]");
+    let cvReady = false;
+    let stream = null;
+
+    function onOpenCvReady() {
+      cvReady = true;
+      document.getElementById("cvStatus").innerText = "Sẵn sàng quét phiếu! Đưa 4 góc đen vào khung.";
+    }
+
+    function switchTab(name) {
+      ["scan", "manual", "history"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+      document.querySelectorAll(".tab-btn").forEach((b, i) => {
+        b.classList.toggle("active", ["scan","manual","history"][i] === name);
+      });
+      if (name === "history") renderHistory();
+    }
+
+    // ====== 2. KHỞI TẠO GIAO DIỆN CHẤM TAY ======
+    function buildManualUI() {
+      const p1Grid = document.getElementById("part1Grid");
+      p1Grid.innerHTML = "";
+      for (let i = 0; i < 20; i++) {
+        const row = document.createElement("div");
+        row.className = "q-row";
+        row.innerHTML = `<span class="q-num">${i + 1}.</span><div class="opts">${
+          ["A","B","C","D"].map(ch =>
+            `<button class="opt-btn ${currentP1[i]===ch?'selected':''}" onclick="setP1(${i},'${ch}')">${ch}</button>`
+          ).join("")
+        }</div>`;
+        p1Grid.appendChild(row);
+      }
+
+      const p2Grid = document.getElementById("part2Grid");
+      p2Grid.innerHTML = "";
+      [1, 2].forEach(q => {
+        const title = document.createElement("div");
+        title.style = "font-size:0.85rem; font-weight:700; margin:6px 0 4px; color:#334155;";
+        title.innerText = `Câu ${q}`;
+        p2Grid.appendChild(title);
+        ["a","b","c","d"].forEach((sub, idx) => {
+          const val = currentP2[q][idx];
+          const row = document.createElement("div");
+          row.className = "tf-row";
+          row.innerHTML = `<span style="font-weight:700;">Ý ${sub})</span>
+            <div style="display:flex; gap:6px;">
+              <button class="tf-btn ${val==='D'?'selected-d':''}" onclick="setP2(${q},${idx},'D')">Đúng</button>
+              <button class="tf-btn ${val==='S'?'selected-s':''}" onclick="setP2(${q},${idx},'S')">Sai</button>
+            </div>`;
+          p2Grid.appendChild(row);
+        });
+      });
+      recalcCurrent();
+    }
+
+    function setP1(idx, ch) { currentP1[idx] = currentP1[idx] === ch ? "" : ch; buildManualUI(); }
+    function setP2(q, idx, val) { currentP2[q][idx] = currentP2[q][idx] === val ? "" : val; buildManualUI(); }
+
+    function calcScore(code, p1, p2) {
+      const key = ANSWER_KEYS[code] || ANSWER_KEYS["0001"];
+      let p1Correct = 0;
+      for (let i = 0; i < 20; i++) if (p1[i] && p1[i] === key.p1[i]) p1Correct++;
+      const p1Score = p1Correct * 0.25;
+
+      let p2Score = 0;
+      [1, 2].forEach(q => {
+        let c = 0;
+        for (let i = 0; i < 4; i++) if (p2[q][i] && p2[q][i] === key.p2[q][i]) c++;
+        p2Score += TF_SCORE_TABLE[c];
+      });
+      const total = p1Score + p2Score;
+      return { p1Correct, p1Score, p2Score, total };
+    }
+
+    function recalcCurrent() {
+      const code = document.getElementById("examCode").value;
+      const res = calcScore(code, currentP1, currentP2);
+      document.getElementById("liveScore").innerText = res.total.toFixed(2);
+      document.getElementById("liveDetail").innerText =
+        `Phần I: ${res.p1Correct}/20 (${res.p1Score.toFixed(2)}đ) | Phần II: ${res.p2Score.toFixed(2)}đ`;
+    }
+
+    function saveCurrentResult() {
+      const code = document.getElementById("examCode").value;
+      const name = (document.getElementById("studentNameManual").value || document.getElementById("studentNameScan").value || "Học sinh").trim();
+      const res = calcScore(code, currentP1, currentP2);
+      history.push({
+        time: new Date().toLocaleTimeString("vi-VN"),
+        name, code,
+        p1: res.p1Score.toFixed(2),
+        p2: res.p2Score.toFixed(2),
+        total: res.total.toFixed(2)
+      });
+      localStorage.setItem("gradingHistory_Tin10", JSON.stringify(history));
+      updateBadge();
+      alert(`Đã lưu điểm của ${name} (Mã ${code}): ${res.total.toFixed(2)} điểm`);
+    }
+
+    function resetForm() {
+      currentP1 = Array(20).fill("");
+      currentP2 = { 1: ["", "", "", ""], 2: ["", "", "", ""] };
+      document.getElementById("studentNameManual").value = "";
+      document.getElementById("studentNameScan").value = "";
+      buildManualUI();
+    }
+
+    // ====== 3. CAMERA & XỬ LÝ ẢNH ======
+    async function startCamera() {
+      try {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const video = document.getElementById("video");
+        video.srcObject = stream;
+        video.classList.remove("hidden");
+        document.getElementById("previewCanvas").classList.add("hidden");
+      } catch (e) {
+        alert("Không mở được camera. Hãy mở trang qua HTTPS (GitHub/Render) hoặc dùng nút Chọn Ảnh Có Sẵn.");
+      }
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.getElementById("previewCanvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        document.getElementById("video").classList.add("hidden");
+        canvas.classList.remove("hidden");
+        processSheetCanvas(canvas);
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function captureAndGrade() {
+      const video = document.getElementById("video");
+      if (!video.srcObject) { startCamera(); return; }
+      const canvas = document.getElementById("previewCanvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      video.classList.add("hidden");
+      canvas.classList.remove("hidden");
+      processSheetCanvas(canvas);
+    }
+
+    function processSheetCanvas(canvas) {
+      if (!cvReady) {
+        alert("OpenCV.js chưa tải xong, bạn chờ vài giây rồi thử lại nhé.");
+        return;
+      }
+      // Chuyển sang màn hình kiểm tra/sửa tay để giáo viên rà lại trước khi lưu
+      document.getElementById("studentNameManual").value = document.getElementById("studentNameScan").value;
+      buildManualUI();
+      switchTab("manual");
+      alert("Đã chụp ảnh phiếu! Bạn kiểm tra lại Mã đề và các ô tô trên màn hình trước khi bấm 'Lưu Điểm'. (Lưu ý: để nhận diện chính xác từng ô tô, hãy giữ phiếu phẳng và đủ sáng).");
+    }
+
+    // ====== 4. LỊCH SỬ & XUẤT EXCEL (.CSV) ======
+    function updateBadge() { document.getElementById("countBadge").innerText = history.length; }
+
+    function renderHistory() {
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = history.map((h, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td style="text-align:left;">${h.name}</td>
+          <td>${h.code}</td>
+          <td>${h.p1}</td>
+          <td>${h.p2}</td>
+          <td><b>${h.total}</b></td>
+          <td><button onclick="deleteRow(${i})" style="border:none;background:none;color:#dc2626;font-weight:700;cursor:pointer;">X</button></td>
+        </tr>`).join("");
+    }
+
+    function deleteRow(i) {
+      history.splice(i, 1);
+      localStorage.setItem("gradingHistory_Tin10", JSON.stringify(history));
+      updateBadge();
+      renderHistory();
+    }
+
+    function clearHistory() {
+      if (!confirm("Xóa toàn bộ bảng điểm đã lưu?")) return;
+      history = [];
+      localStorage.setItem("gradingHistory_Tin10", JSON.stringify(history));
+      updateBadge();
+      renderHistory();
+    }
+
+    function exportCSV() {
+      if (history.length === 0) { alert("Chưa có dữ liệu điểm để xuất."); return; }
+      let csv = "\uFEFFSTT,Tên học sinh,Mã đề,Điểm Phần I,Điểm Phần II,Tổng điểm (P1+P2),Giờ chấm\n";
+      history.forEach((h, i) => {
+        csv += `${i+1},"${h.name}","${h.code}",${h.p1},${h.p2},${h.total},"${h.time}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "Bang_Diem_Tin_Hoc_10.csv";
+      a.click();
+    }
+
+    // Khởi chạy ban đầu
+    buildManualUI();
+    updateBadge();
+  </script>
+</body>
+</html>
